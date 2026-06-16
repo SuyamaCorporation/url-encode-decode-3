@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URL エンコード/デコード + URL パース</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  textarea, pre, code, input[type=text] { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+<header class="bg-white border-b border-slate-200">
+  <div class="max-w-6xl mx-auto px-4 py-4">
+    <h1 class="text-xl md:text-2xl font-bold">URL エンコード / デコード + URL パース</h1>
+    <p class="text-xs md:text-sm text-slate-500 mt-1">encodeURIComponent / encodeURI 切替・URL 構造表示・クエリ key-value 編集・履歴 30 件。外部送信ゼロ・ローカル処理のみ。</p>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+  <section class="bg-white rounded-lg border border-slate-200 p-3 md:p-4">
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      <h2 class="font-semibold text-sm">エンコード方式:</h2>
+      <label class="inline-flex items-center gap-1 text-sm"><input type="radio" name="mode" value="component" checked class="accent-blue-600"> encodeURIComponent</label>
+      <label class="inline-flex items-center gap-1 text-sm"><input type="radio" name="mode" value="uri" class="accent-blue-600"> encodeURI</label>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label for="raw" class="text-xs font-medium">生文字列</label>
+        <textarea id="raw" rows="3" class="w-full border border-slate-300 rounded p-2 mt-1" placeholder="例: https://example.com/検索?q=日本語 ABC"></textarea>
+        <div class="flex gap-1 mt-1 flex-wrap">
+          <button id="encBtn" class="text-xs px-2 py-1 bg-blue-600 text-white hover:bg-blue-700 rounded">→ エンコード</button>
+          <button id="sampleRaw" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded">サンプル</button>
+        </div>
+      </div>
+      <div>
+        <label for="encd" class="text-xs font-medium">エンコード済</label>
+        <textarea id="encd" rows="3" class="w-full border border-slate-300 rounded p-2 mt-1" placeholder="%E6%97%A5%E6%9C%AC%E8%AA%9E..."></textarea>
+        <div class="flex gap-1 mt-1 flex-wrap">
+          <button id="decBtn" class="text-xs px-2 py-1 bg-emerald-600 text-white hover:bg-emerald-700 rounded">← デコード</button>
+          <button id="copyEnc" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded">コピー</button>
+        </div>
+      </div>
+    </div>
+    <div id="err" role="alert" class="mt-2 text-sm text-red-700 hidden bg-red-50 border border-red-200 rounded p-2"></div>
+  </section>
+
+  <section class="bg-white rounded-lg border border-slate-200 p-3 md:p-4">
+    <h2 class="font-semibold text-sm mb-2">URL パース</h2>
+    <div class="flex flex-wrap gap-2 mb-2">
+      <input id="urlIn" type="text" class="flex-1 min-w-[200px] border border-slate-300 rounded p-2" placeholder="https://user:pass@example.com:8080/path/to/page?key=value&foo=bar#section" aria-label="解析対象URL">
+      <button id="parseBtn" class="text-xs px-3 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded">解析</button>
+      <button id="sampleUrl" class="text-xs px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded">サンプル</button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+      <table class="text-xs border border-slate-200 rounded w-full">
+        <tbody id="urlParts">
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">protocol</td><td class="px-2 py-1 break-all" id="p-protocol"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">username</td><td class="px-2 py-1 break-all" id="p-username"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">password</td><td class="px-2 py-1 break-all" id="p-password"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">host</td><td class="px-2 py-1 break-all" id="p-host"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">hostname</td><td class="px-2 py-1 break-all" id="p-hostname"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">port</td><td class="px-2 py-1 break-all" id="p-port"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">pathname</td><td class="px-2 py-1 break-all" id="p-pathname"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">search</td><td class="px-2 py-1 break-all" id="p-search"></td></tr>
+          <tr><td class="bg-slate-50 px-2 py-1 font-semibold">hash</td><td class="px-2 py-1 break-all" id="p-hash"></td></tr>
+        </tbody>
+      </table>
+      <div>
+        <h3 class="text-xs font-semibold mb-1">クエリ パラメータ</h3>
+        <table class="text-xs border border-slate-200 w-full">
+          <thead>
+            <tr class="bg-slate-50">
+              <th class="px-2 py-1 text-left">Key</th>
+              <th class="px-2 py-1 text-left">Value</th>
+              <th class="px-2 py-1 text-center w-12">削除</th>
+            </tr>
+          </thead>
+          <tbody id="qTable"></tbody>
+        </table>
+        <div class="mt-2 flex gap-1 flex-wrap">
+          <button id="addParam" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded">+ 追加</button>
+          <button id="rebuild" class="text-xs px-2 py-1 bg-emerald-100 hover:bg-emerald-200 rounded text-emerald-900">再構築 →</button>
+        </div>
+        <label class="block text-xs font-medium mt-3">再構築 URL</label>
+        <textarea id="rebuilt" rows="2" class="w-full border border-slate-300 rounded p-2 mt-1" readonly aria-label="再構築URL"></textarea>
+        <div class="flex gap-1 mt-1">
+          <button id="copyRebuilt" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded">コピー</button>
+          <button id="useRebuilt" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded">入力に戻す</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-white rounded-lg border border-slate-200 p-3 md:p-4">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-semibold text-sm">履歴（最新30件）</h2>
+      <button id="clearHist" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded">履歴クリア</button>
+    </div>
+    <ul id="history" class="text-xs space-y-1 max-h-48 overflow-auto"></ul>
+  </section>
+
+  <section class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900">
+    <strong>注記:</strong> 全てローカル処理。URL 解析は標準 <code>URL</code> API。ネットワーク送信は一切行いません。
+  </section>
+</main>
+
+<footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
+  ローカル処理のみ・外部送信なし
+</footer>
+
+<script>
+'use strict';
+const LS = 'app652_';
+const $ = id => document.getElementById(id);
+function showErr(m) { const e = $('err'); if (!m) { e.classList.add('hidden'); e.textContent = ''; return; } e.classList.remove('hidden'); e.textContent = m; }
+function getMode() { return document.querySelector('input[name="mode"]:checked').value; }
+
+function doEncode() {
+  showErr('');
+  const t = $('raw').value;
+  try {
+    const fn = getMode() === 'component' ? encodeURIComponent : encodeURI;
+    const r = fn(t);
+    $('encd').value = r;
+    pushHistory('enc', t.slice(0, 50), r.slice(0, 80));
+  } catch (e) { showErr('エンコード失敗: ' + e.message); }
+}
+function doDecode() {
+  showErr('');
+  const t = $('encd').value;
+  try {
+    const fn = getMode() === 'component' ? decodeURIComponent : decodeURI;
+    const r = fn(t);
+    $('raw').value = r;
+    pushHistory('dec', t.slice(0, 50), r.slice(0, 80));
+  } catch (e) { showErr('デコード失敗（不正なエスケープ）: ' + e.message); }
+}
+
+let currentParts = null; // { protocol, ... , params: [[k,v], ...] }
+
+function doParse() {
+  showErr('');
+  const s = $('urlIn').value.trim();
+  if (!s) { showErr('URL を入力してください。'); return; }
+  let u;
+  try { u = new URL(s); }
+  catch (e) {
+    // try with default scheme
+    try { u = new URL('http://' + s); }
+    catch { showErr('URL パース失敗: ' + e.message); return; }
+  }
+  $('p-protocol').textContent = u.protocol;
+  $('p-username').textContent = u.username;
+  $('p-password').textContent = u.password;
+  $('p-host').textContent = u.host;
+  $('p-hostname').textContent = u.hostname;
+  $('p-port').textContent = u.port;
+  $('p-pathname').textContent = u.pathname;
+  $('p-search').textContent = u.search;
+  $('p-hash').textContent = u.hash;
+  const params = [];
+  u.searchParams.forEach((v, k) => params.push([k, v]));
+  currentParts = {
+    protocol: u.protocol, username: u.username, password: u.password,
+    hostname: u.hostname, port: u.port, pathname: u.pathname, hash: u.hash,
+    params
+  };
+  renderParamTable();
+  rebuild();
+  pushHistory('parse', s.slice(0, 80), 'params=' + params.length);
+}
+
+function renderParamTable() {
+  const tb = $('qTable');
+  tb.innerHTML = '';
+  if (!currentParts) return;
+  currentParts.params.forEach((kv, i) => {
+    const tr = document.createElement('tr');
+    tr.className = 'border-t border-slate-100';
+    const tdK = document.createElement('td'); tdK.className = 'px-1 py-1';
+    const ik = document.createElement('input'); ik.type = 'text'; ik.value = kv[0]; ik.className = 'w-full border border-slate-200 rounded px-1';
+    ik.setAttribute('aria-label', 'param key ' + i);
+    ik.addEventListener('input', () => { currentParts.params[i][0] = ik.value; rebuild(); });
+    tdK.appendChild(ik);
+    const tdV = document.createElement('td'); tdV.className = 'px-1 py-1';
+    const iv = document.createElement('input'); iv.type = 'text'; iv.value = kv[1]; iv.className = 'w-full border border-slate-200 rounded px-1';
+    iv.setAttribute('aria-label', 'param value ' + i);
+    iv.addEventListener('input', () => { currentParts.params[i][1] = iv.value; rebuild(); });
+    tdV.appendChild(iv);
+    const tdD = document.createElement('td'); tdD.className = 'px-1 py-1 text-center';
+    const db = document.createElement('button'); db.textContent = '×'; db.className = 'text-red-600 hover:bg-red-50 rounded px-1';
+    db.setAttribute('aria-label', '削除 param ' + i);
+    db.addEventListener('click', () => { currentParts.params.splice(i, 1); renderParamTable(); rebuild(); });
+    tdD.appendChild(db);
+    tr.appendChild(tdK); tr.appendChild(tdV); tr.appendChild(tdD);
+    tb.appendChild(tr);
+  });
+}
+
+function rebuild() {
+  if (!currentParts) return;
+  let s = currentParts.protocol + '//';
+  if (currentParts.username) {
+    s += currentParts.username;
+    if (currentParts.password) s += ':' + currentParts.password;
+    s += '@';
+  }
+  s += currentParts.hostname;
+  if (currentParts.port) s += ':' + currentParts.port;
+  s += currentParts.pathname;
+  if (currentParts.params.length > 0) {
+    const qs = currentParts.params
+      .filter(kv => kv[0] !== '')
+      .map(kv => encodeURIComponent(kv[0]) + '=' + encodeURIComponent(kv[1]))
+      .join('&');
+    if (qs) s += '?' + qs;
+  }
+  if (currentParts.hash) s += currentParts.hash;
+  $('rebuilt').value = s;
+}
+
+function pushHistory(op, src, res) {
+  if (!src) return;
+  const list = JSON.parse(localStorage.getItem(LS + 'history') || '[]');
+  list.unshift({ op, src, res, ts: Date.now() });
+  while (list.length > 30) list.pop();
+  localStorage.setItem(LS + 'history', JSON.stringify(list));
+  renderHistory();
+}
+function renderHistory() {
+  const list = JSON.parse(localStorage.getItem(LS + 'history') || '[]');
+  const ul = $('history');
+  ul.innerHTML = '';
+  if (list.length === 0) { ul.innerHTML = '<li class="text-slate-400">履歴なし</li>'; return; }
+  list.forEach(h => {
+    const li = document.createElement('li');
+    li.className = 'border-b border-slate-100 py-1';
+    const ts = new Date(h.ts).toLocaleString('ja-JP');
+    li.innerHTML = '<span class="font-mono text-blue-700">' + h.op + '</span> <span class="text-slate-500">' + ts + '</span> ' +
+      escapeHtml(h.src) + ' → ' + escapeHtml(h.res);
+    ul.appendChild(li);
+  });
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+$('encBtn').addEventListener('click', doEncode);
+$('decBtn').addEventListener('click', doDecode);
+$('parseBtn').addEventListener('click', doParse);
+$('addParam').addEventListener('click', () => {
+  if (!currentParts) { showErr('まず URL を解析してください。'); return; }
+  currentParts.params.push(['', '']);
+  renderParamTable(); rebuild();
+});
+$('rebuild').addEventListener('click', rebuild);
+$('copyEnc').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('encd').value); $('copyEnc').textContent = 'コピー済'; setTimeout(() => $('copyEnc').textContent = 'コピー', 1200); }
+  catch { showErr('クリップボード失敗'); }
+});
+$('copyRebuilt').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('rebuilt').value); $('copyRebuilt').textContent = 'コピー済'; setTimeout(() => $('copyRebuilt').textContent = 'コピー', 1200); }
+  catch { showErr('クリップボード失敗'); }
+});
+$('useRebuilt').addEventListener('click', () => { $('urlIn').value = $('rebuilt').value; });
+$('sampleRaw').addEventListener('click', () => { $('raw').value = 'https://example.com/検索?q=日本語 こんにちは&lang=ja'; });
+$('sampleUrl').addEventListener('click', () => { $('urlIn').value = 'https://user:pass@www.example.com:8080/api/v2/users?id=42&name=%E5%A4%AA%E9%83%8E&active=true#profile'; doParse(); });
+$('clearHist').addEventListener('click', () => { localStorage.removeItem(LS + 'history'); renderHistory(); });
+
+document.addEventListener('DOMContentLoaded', renderHistory);
+renderHistory();
+</script>
+</body>
+</html>
